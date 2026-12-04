@@ -38,7 +38,7 @@ Report it privately through **GitHub > Security > Report a vulnerability** on th
 
 **User code** ([server/src/sandbox](server/src/sandbox))
 - Scripts run in QuickJS compiled to WASM: no host functions, a fresh module per evaluation, a 16 MiB runtime limit, a 256 KiB stack and a 200 ms deadline.
-- Test runs from the API happen in a child process that is killed at 2 s.
+- Test runs from the API happen in a child process; guest execution is killed at 2 s, and module startup is separately capped at 10 s so a cold machine cannot consume the execution budget.
 - The red-team suite (`/api/sandbox/redteam`) shows each escape attempt failing.
 - There is no `eval`, `new Function` or `node:vm` anywhere in `server/`, `mock/` or `shared/`, and a test greps the sources to keep it that way.
 
