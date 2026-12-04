@@ -14,6 +14,8 @@ it picks up exactly where it stopped. No finished raid is repeated and no gem is
 [![Invariants](https://img.shields.io/badge/invariants-8%2F8%20green-4c9a14?style=flat-square)](#proof)
 [![Gems](https://img.shields.io/badge/gems%20spent-0%20%C2%B7%20locked-e8940c?style=flat-square)](#safety)
 [![Sandbox](https://img.shields.io/badge/scripts-QuickJS%20%2F%20WASM-a41ec0?style=flat-square)](#safety)
+[![CI](https://github.com/sukhee-2626/raidledger-submission/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sukhee-2626/raidledger-submission/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/sukhee-2626/raidledger-submission/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/sukhee-2626/raidledger-submission/actions/workflows/codeql.yml)
 <br/>
 ![Node](https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -21,9 +23,16 @@ it picks up exactly where it stopped. No finished raid is repeated and no gem is
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
 
 [Problem](#problem) · [Raid 4](#story) · [Recovery](#recovery) · [Builder](#builder) · [Safety](#safety) ·
-[Debugging](#debugging) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Proof](#proof)
+[Debugging](#debugging) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Proof](#proof) ·
+[Evaluate](docs/EVALUATION.md) · [90-second demo](docs/DEMO.md)
 
 </div>
+
+> **Judge's 60-second path:** `npm ci && npm run judge` runs the 10-raid template, kills the server mid-raid, and
+> prints **8/8 invariants pass**. `npm test` runs **331 tests**. No game account, device, or network access is needed.
+>
+> **Scope, stated plainly:** the bundled game is a deterministic testbed; RaidLedger never connects to the real game.
+> See the [evaluation guide](docs/EVALUATION.md) for the claim-to-code map and known limitations.
 
 <a id="problem"></a>
 
@@ -40,6 +49,19 @@ it picks up exactly where it stopped. No finished raid is repeated and no gem is
 RaidLedger treats every raid step like a bank transaction. Each step is written to a durable ledger before the next
 one starts, every irreversible tap is recorded as an intent before it is sent, and every recovery can be checked
 afterwards against eight invariants.
+
+### Who it's for, and the impact
+
+**Primary user:** a Clash-style player who runs 20–40 farming raids a day and loses progress when a macro dies on a
+*Connection Lost* popup, a low-loot base, or an emulator restart.
+
+**Bottom-up estimate (explicitly an estimate):** 30 raids/day × ~3 minutes of active attention per raid is about
+90 minutes/day. RaidLedger reduces that to one setup plus exception checks; at 60–80 minutes saved per day, that is
+**30–40 hours/month** returned to the player. The same durable-execution pattern applies to any long-running device
+automation — RPA, device farms, unattended test rigs — where a crash must not repeat an irreversible action.
+
+**What it deliberately is not:** a real-game client, an account service, or a multi-tenant SaaS. The game is a
+deterministic local testbed so every outage is reproducible and every recovery claim is checkable.
 
 <a id="story"></a>
 
@@ -190,12 +212,16 @@ sequenceDiagram
 Requires **Node 22.13 or later**. Optionally copy `.env.example` to `.env` to change ports or add a Discord webhook.
 
 ```bash
-git clone https://github.com/rknishanth152-lgtm/raidledger.git
-cd raidledger
-npm install
+git clone https://github.com/sukhee-2626/raidledger-submission.git
+cd raidledger-submission
+npm ci
 npm run demo:fresh   # fresh data; the guardian starts the game (:4010), API (:4000) and worker
 npm run dev:web      # Studio UI at http://localhost:5173
 ```
+
+**No local install?** The repo ships a Render blueprint —
+[deploy your own](https://render.com/deploy?repo=https://github.com/sukhee-2626/raidledger-submission). The free plan
+starts from a clean demo database on every boot.
 
 | Command | What it does |
 |---|---|
