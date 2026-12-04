@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Bell, FlaskConical, ListOrdered, Workflow as WorkflowIcon } from 'lucide-react';
 import { StepLedgerMark } from './components/icons/StepLedgerIcons';
 import { StatusBar } from './components/StatusBar';
-import { AlertsPage } from './pages/AlertsPage';
-import { BuildPage } from './pages/BuildPage';
-import { LabPage } from './pages/LabPage';
-import { RunPage } from './pages/RunPage';
-import { RunsPage } from './pages/RunsPage';
 import { DEFAULT_WORKFLOW_ID, hrefFor, navigate, onLinkClick, useRoute, type Route } from './router';
 import { useSystemStream } from './sse';
+
+// Route-level code splitting: the React Flow studio is only parsed when a route needs it, so the initial
+// shell stays small on the Runs/Alerts pages. Named page exports are adapted to React.lazy's default shape.
+const AlertsPage = lazy(() => import('./pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
+const BuildPage = lazy(() => import('./pages/BuildPage').then((m) => ({ default: m.BuildPage })));
+const LabPage = lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
+const RunPage = lazy(() => import('./pages/RunPage').then((m) => ({ default: m.RunPage })));
+const RunsPage = lazy(() => import('./pages/RunsPage').then((m) => ({ default: m.RunsPage })));
 
 interface Toast {
   id: number;
@@ -135,26 +138,34 @@ export default function App() {
       </header>
 
       <main className="main" id="main-content" tabIndex={-1}>
-        {route.name === 'build' ? (
-          <BuildPage workflowId={route.workflowId} onToast={toast} onHeaderSlot={setHeaderActions} />
-        ) : route.name === 'runs' ? (
-          <div className="main-scroll"><RunsPage onToast={toast} /></div>
-        ) : route.name === 'run' ? (
-          <div className="main-scroll">
-            <RunPage
-              runId={route.runId}
-              lens={route.lens}
-              stepId={route.stepId}
-              onToast={toast}
-              onHeaderSlot={setHeaderActions}
-              system={system}
-            />
-          </div>
-        ) : route.name === 'lab' ? (
-          <div className="main-scroll"><LabPage onToast={toast} system={system} activeRun={activeRun} /></div>
-        ) : route.name === 'alerts' ? (
-          <div className="main-scroll"><AlertsPage onToast={toast} /></div>
-        ) : null}
+        <Suspense
+          fallback={
+            <div className="main-scroll">
+              <p className="empty-state" role="status">Loading studio…</p>
+            </div>
+          }
+        >
+          {route.name === 'build' ? (
+            <BuildPage workflowId={route.workflowId} onToast={toast} onHeaderSlot={setHeaderActions} />
+          ) : route.name === 'runs' ? (
+            <div className="main-scroll"><RunsPage onToast={toast} /></div>
+          ) : route.name === 'run' ? (
+            <div className="main-scroll">
+              <RunPage
+                runId={route.runId}
+                lens={route.lens}
+                stepId={route.stepId}
+                onToast={toast}
+                onHeaderSlot={setHeaderActions}
+                system={system}
+              />
+            </div>
+          ) : route.name === 'lab' ? (
+            <div className="main-scroll"><LabPage onToast={toast} system={system} activeRun={activeRun} /></div>
+          ) : route.name === 'alerts' ? (
+            <div className="main-scroll"><AlertsPage onToast={toast} /></div>
+          ) : null}
+        </Suspense>
       </main>
 
       <div className="toasts" role="status" aria-live="polite">
